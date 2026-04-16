@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор оценки риска сосудистых осложнений и выдачи рекомендации по питанию</title>
+    <link rel="icon" type="image/webp" href="https://static.tildacdn.com/tild6138-6232-4663-b037-376365393238/e4cf33af-d750-4353-9.webp">
+    <link rel="shortcut icon" type="image/webp" href="https://static.tildacdn.com/tild6138-6232-4663-b037-376365393238/e4cf33af-d750-4353-9.webp">
+    <!-- Добавляем библиотеку для создания PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Плавающая кнопка записи к врачу - УВЕЛИЧЕНА -->
+    <button class="floating-appointment-btn" onclick="showAppointmentQR()">
+        Записаться к врачу
+    </button>
+    <button type="button" id="scrollTopBtn" class="scroll-top-btn" onclick="scrollPageToTop()" aria-label="Прокрутить страницу наверх" title="Наверх"><span class="scroll-top-btn-arrow" aria-hidden="true">↑</span> Наверх</button>
+    
+    <div class="header">
+        <div class="logo">
+            <img src="https://static.tildacdn.pub/tild6639-3165-4039-b336-363334643234/_-edited-free_carvep.png" alt="Логотип">
+        </div>
+    </div>
+    
+    <div class="calculator-container">
+        <h1>Калькулятор оценки риска сосудистых осложнений и выдачи рекомендации по питанию</h1>
+        <div class="patient-info">
+            <h3>Данные пациента</h3>
+            <div class="form-group">
+                <label for="lastName">Фамилия:</label>
+                <input type="text" id="lastName" class="name-field" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Введите фамилию">
+            </div>
+            <div class="form-group">
+                <label for="firstName">Имя:</label>
+                <input type="text" id="firstName" class="name-field" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Введите имя">
+            </div>
+            <div class="form-group">
+                <label for="middleName">Отчество:</label>
+                <input type="text" id="middleName" class="name-field" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Введите отчество">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>1. Пол:</label>
+            <div class="radio-group">
+                <label class="radio-label" onclick="selectRadio(this, 'gender', 'male')">
+                    <input type="radio" name="gender" value="male"> Мужской
+                </label>
+                <label class="radio-label" onclick="selectRadio(this, 'gender', 'female')">
+                    <input type="radio" name="gender" value="female"> Женский
+                </label>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="age">2. Возраст (лет):</label>
+            <input type="text" inputmode="none" id="age" class="numeric-field" data-allow-decimal="false" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Напишите свой возраст">
+        </div>
+        
+        <div class="form-group">
+            <label>3. Статус курения:</label>
+            <div class="radio-group">
+                <label class="radio-label" onclick="selectRadio(this, 'smoking', 'non-smoker')">
+                    <input type="radio" name="smoking" value="non-smoker"> Не курящий
+                </label>
+                <label class="radio-label" onclick="selectRadio(this, 'smoking', 'smoker')">
+                    <input type="radio" name="smoking" value="smoker"> Курящий
+                </label>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="pressure">4. Систолическое артериальное давление (мм рт. ст.):</label>
+            <input type="text" inputmode="none" id="pressure" class="numeric-field" data-allow-decimal="false" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Например, 120">
+        </div>
+        
+        <div class="form-group">
+            <label for="cholesterol">5. Уровень общего холестерина (ммоль/л):</label>
+            <input type="text" inputmode="none" id="cholesterol" class="numeric-field" data-allow-decimal="true" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Например, 5.0">
+        </div>
+        
+        <button class="calculate-btn" onclick="calculateRisk()">Рассчитать риск и получить рекомендации</button>
+        
+        <div id="result" class="result">
+            <div class="patient-result">
+                <strong>Пациент:</strong> <span id="patientName"></span><br>
+                <strong>Дата оценки:</strong> <span id="currentDate"></span>
+            </div>
+            
+            <div id="riskPercentage" class="risk-percentage"></div>
+            <div id="riskLevel" class="risk-level"></div>
+            
+            <div class="recommendations" id="recommendationsContent">
+                <!-- Рекомендации будут вставлены здесь -->
+            </div>
+        </div>
+        
+        <div class="disclaimer">
+            <strong>Важно:</strong> Данный калькулятор предназначен только для информационных целей. 
+            Для точной диагностики и лечения обратитесь к врачу.
+        </div>
+    </div>
+
+    <!-- Модальное окно с QR-кодом для записи к врачу -->
+    <div id="appointmentQRModal" class="qr-modal">
+        <div class="qr-modal-content">
+            <div class="qr-title">Записаться к врачу</div>
+            <div class="qr-subtitle">
+                Отсканируйте QR-код для быстрой записи в нашу клинику
+            </div>
+            <div class="qr-code">
+                <img src="https://static.tildacdn.com/tild3964-6566-4633-b439-373264646236/A4ACEA34-ED73-416D-A.png" alt="QR код для записи к врачу">
+            </div>
+            <button class="close-qr-btn" onclick="closeAppointmentQRModal()">Понятно</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно с QR-кодом для высокого риска -->
+    <div id="qrModal" class="qr-modal">
+        <div class="qr-modal-content">
+            <div class="qr-title">⚠️ Высокий риск !</div>
+            <div class="qr-subtitle">
+                Рекомендуем срочно записаться на консультацию к врачу. 
+                Отсканируйте QR-код для быстрой записи в нашу клинику.
+            </div>
+            <div class="qr-code">
+                <img src="https://static.tildacdn.com/tild3964-6566-4633-b439-373264646236/A4ACEA34-ED73-416D-A.png" alt="QR код для записи к врачу">
+            </div>
+            <button class="close-qr-btn" onclick="closeQRModal()">Понятно</button>
+        </div>
+    </div>
+
+    <!-- Экранная цифровая клавиатура (все устройства; на таче без конфликта с системной) -->
+    <div id="virtualKeyboard" class="virtual-keyboard" aria-hidden="true">
+        <div class="keyboard-header">
+            <span id="keyboardFieldLabel">Ввод числа</span>
+            <button type="button" class="keyboard-close" onclick="closeVirtualKeyboard()" aria-label="Закрыть клавиатуру">×</button>
+        </div>
+        <div class="keyboard-keys">
+            <button type="button" class="key" data-key="7">7</button>
+            <button type="button" class="key" data-key="8">8</button>
+            <button type="button" class="key" data-key="9">9</button>
+            <button type="button" class="key key-delete" data-action="delete">⌫</button>
+            <button type="button" class="key" data-key="4">4</button>
+            <button type="button" class="key" data-key="5">5</button>
+            <button type="button" class="key" data-key="6">6</button>
+            <button type="button" class="key key-clear" data-action="clear">C</button>
+            <button type="button" class="key" data-key="1">1</button>
+            <button type="button" class="key" data-key="2">2</button>
+            <button type="button" class="key" data-key="3">3</button>
+            <button type="button" class="key key-dot" data-key=".">.</button>
+            <button type="button" class="key key-zero" data-key="0">0</button>
+            <button type="button" class="key key-done" data-action="done">Готово</button>
+        </div>
+    </div>
+
+    <!-- Экранная клавиатура для ФИО (русские буквы) -->
+    <div id="virtualTextKeyboard" class="virtual-keyboard virtual-keyboard--text" aria-hidden="true">
+        <div class="keyboard-header">
+            <span id="textKeyboardFieldLabel">Ввод текста</span>
+            <button type="button" class="keyboard-close" onclick="closeVirtualKeyboard()" aria-label="Закрыть клавиатуру">×</button>
+        </div>
+        <div class="keyboard-keys keyboard-keys--text">
+            <!-- Как на русской клавиатуре ПК: три буквенных ряда -->
+            <div class="keyboard-text-row" role="group" aria-label="Первый ряд">
+                <button type="button" class="key key-letter" data-char="Й">Й</button>
+                <button type="button" class="key key-letter" data-char="Ц">Ц</button>
+                <button type="button" class="key key-letter" data-char="У">У</button>
+                <button type="button" class="key key-letter" data-char="К">К</button>
+                <button type="button" class="key key-letter" data-char="Е">Е</button>
+                <button type="button" class="key key-letter" data-char="Н">Н</button>
+                <button type="button" class="key key-letter" data-char="Г">Г</button>
+                <button type="button" class="key key-letter" data-char="Ш">Ш</button>
+                <button type="button" class="key key-letter" data-char="Щ">Щ</button>
+                <button type="button" class="key key-letter" data-char="З">З</button>
+                <button type="button" class="key key-letter" data-char="Х">Х</button>
+                <button type="button" class="key key-letter" data-char="Ъ">Ъ</button>
+            </div>
+            <div class="keyboard-text-row" role="group" aria-label="Второй ряд">
+                <button type="button" class="key key-letter" data-char="Ф">Ф</button>
+                <button type="button" class="key key-letter" data-char="Ы">Ы</button>
+                <button type="button" class="key key-letter" data-char="В">В</button>
+                <button type="button" class="key key-letter" data-char="А">А</button>
+                <button type="button" class="key key-letter" data-char="П">П</button>
+                <button type="button" class="key key-letter" data-char="Р">Р</button>
+                <button type="button" class="key key-letter" data-char="О">О</button>
+                <button type="button" class="key key-letter" data-char="Л">Л</button>
+                <button type="button" class="key key-letter" data-char="Д">Д</button>
+                <button type="button" class="key key-letter" data-char="Ж">Ж</button>
+                <button type="button" class="key key-letter" data-char="Э">Э</button>
+            </div>
+            <div class="keyboard-text-row" role="group" aria-label="Третий ряд">
+                <button type="button" class="key key-letter" data-char="Я">Я</button>
+                <button type="button" class="key key-letter" data-char="Ч">Ч</button>
+                <button type="button" class="key key-letter" data-char="С">С</button>
+                <button type="button" class="key key-letter" data-char="М">М</button>
+                <button type="button" class="key key-letter" data-char="И">И</button>
+                <button type="button" class="key key-letter" data-char="Т">Т</button>
+                <button type="button" class="key key-letter" data-char="Ь">Ь</button>
+                <button type="button" class="key key-letter" data-char="Б">Б</button>
+                <button type="button" class="key key-letter" data-char="Ю">Ю</button>
+                <button type="button" class="key key-letter" data-char="Ё">Ё</button>
+            </div>
+            <div class="keyboard-text-row keyboard-text-row--service" role="group" aria-label="Пробел и правка">
+                <button type="button" class="key key-letter" data-char="-">-</button>
+                <button type="button" class="key key-space" data-char=" ">Пробел</button>
+                <button type="button" class="key key-delete" data-action="delete">⌫</button>
+                <button type="button" class="key key-clear" data-action="clear">удалить все</button>
+            </div>
+            <div class="keyboard-text-row keyboard-text-row--done">
+                <button type="button" class="key key-done key-done-wide" data-action="done">Готово</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
